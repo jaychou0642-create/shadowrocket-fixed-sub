@@ -11,9 +11,8 @@ SOURCE = ROOT / "configs/lazy_group_by_jaychou.conf"
 TARGET = ROOT / "configs/lazy_group_proxy_by_jaychou.conf"
 HEADER = (
     "# 小火箭·跟随首页版\n"
-    "# 保留服务策略组和原默认直连分流；代理流量跟随首页选中的节点。\n\n"
+    "# 无策略组，沿用原默认分流。代理流量跟随首页选中的节点。\n\n"
 )
-NODE_GROUPS = {"代理", "所有节点手动", "AI手动", "香港手动", "未送中fallback"}
 BUILTINS = {"PROXY", "DIRECT", "REJECT", "REJECT-DROP", "REJECT-TINYGIF"}
 
 
@@ -61,10 +60,8 @@ def generate(source):
         groups[name] = [field.strip() for field in value.split(",")]
 
     def default_route(policy, seen=()):
-        if policy in {"DIRECT", "PROXY"}:
-            return policy
         if policy in BUILTINS:
-            raise ValueError(f"Cannot simplify a group whose default is {policy}")
+            return policy
         if policy not in groups:
             return "PROXY"  # A concrete node becomes the homepage-selected node.
         if policy in seen:
@@ -88,35 +85,19 @@ def generate(source):
         return default_route(selected, (*seen, policy))
 
     rule_lines = source[rule_start:rule_end].splitlines()
-    referenced = set()
-    for line in rule_lines[1:]:
-        parsed = rule_policy(line)
-        if parsed:
-            fields, index = parsed
-            referenced.add(fields[index].strip())
-    retained = [name for name in groups if name in referenced and name not in NODE_GROUPS]
-    if not retained:
-        raise ValueError("No service groups referenced by rules")
-
-    generated_groups = ["[Proxy Group]"]
-    for name in retained:
-        default = default_route(name)
-        choices = "DIRECT,PROXY" if default == "DIRECT" else "PROXY,DIRECT"
-        generated_groups.append(f"{name} = select,{choices},policy-select-name={default}")
-
     generated_rules = [rule_lines[0]]
     for line in rule_lines[1:]:
         parsed = rule_policy(line)
         if parsed:
             fields, index = parsed
             policy = fields[index].strip()
-            if policy not in retained and policy not in BUILTINS:
+            if policy not in BUILTINS:
                 fields[index] = default_route(policy)
                 line = ",".join(fields)
         generated_rules.append(line)
 
     replacements = [
-        (group_start, group_end, "\n".join(generated_groups) + "\n\n"),
+        (group_start, group_end, ""),
         (rule_start, rule_end, "\n".join(generated_rules) + "\n"),
     ]
     for start, end, replacement in sorted(replacements, reverse=True):

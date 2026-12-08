@@ -22,8 +22,9 @@ class SyncShadowrocketTests(unittest.TestCase):
             "DOMAIN-SUFFIX,bank.example,DIRECT\nFINAL,代理",
         )
         result = generate(source)
-        self.assertIn("AI = select,PROXY,DIRECT,policy-select-name=PROXY", result)
-        self.assertIn("苹果服务 = select,DIRECT,PROXY,policy-select-name=DIRECT", result)
+        self.assertNotIn("[Proxy Group]", result)
+        self.assertIn("DOMAIN-SUFFIX,ai.example,PROXY", result)
+        self.assertIn("DOMAIN-SUFFIX,apple.example,DIRECT", result)
         self.assertIn("DOMAIN-SUFFIX,bank.example,DIRECT\nFINAL,PROXY", result)
         self.assertNotIn("所有节点手动", result)
         self.assertNotIn("代理 =", result)
@@ -36,25 +37,26 @@ class SyncShadowrocketTests(unittest.TestCase):
             "# Keep this comment\nRULE-SET,https://example.com/new.list,New\n"
             "IP-CIDR,10.0.0.0/8,Domestic,no-resolve\nFINAL,PROXY",
         ))
-        self.assertNotIn("Old =", result)
-        self.assertIn("New = select,PROXY,DIRECT,policy-select-name=PROXY", result)
-        self.assertIn("Domestic = select,DIRECT,PROXY,policy-select-name=DIRECT", result)
-        self.assertIn("# Keep this comment\nRULE-SET,https://example.com/new.list,New", result)
-        self.assertIn("IP-CIDR,10.0.0.0/8,Domestic,no-resolve", result)
+        self.assertNotIn("[Proxy Group]", result)
+        self.assertIn("# Keep this comment\nRULE-SET,https://example.com/new.list,PROXY", result)
+        self.assertIn("IP-CIDR,10.0.0.0/8,DIRECT,no-resolve", result)
 
     def test_indirect_direct_default_and_concrete_node_rules(self):
         result = generate(profile(
             "Helper = select,DIRECT,PROXY\nService = select,Helper,PROXY\nAI = select,Node A,DIRECT",
             "DOMAIN,service.example,Service\nDOMAIN,ai.example,AI\nFINAL,Node B",
         ))
-        self.assertIn("Service = select,DIRECT,PROXY,policy-select-name=DIRECT", result)
-        self.assertNotIn("Helper =", result)
-        self.assertIn("AI = select,PROXY,DIRECT,policy-select-name=PROXY", result)
+        self.assertIn("DOMAIN,service.example,DIRECT", result)
+        self.assertIn("DOMAIN,ai.example,PROXY", result)
         self.assertIn("FINAL,PROXY", result)
 
     def test_reject_rules_are_preserved(self):
-        result = generate(profile("AI = select,PROXY", "DOMAIN,ad.example,REJECT\nFINAL,AI"))
+        result = generate(profile(
+            "Block = select,DIRECT,REJECT-DROP,policy-select-name=REJECT-DROP",
+            "DOMAIN,ad.example,REJECT\nDOMAIN,blocked.example,Block\nFINAL,DIRECT",
+        ))
         self.assertIn("DOMAIN,ad.example,REJECT", result)
+        self.assertIn("DOMAIN,blocked.example,REJECT-DROP", result)
 
     def test_regex_selected_subscription_node_becomes_proxy(self):
         result = generate(profile(
@@ -62,8 +64,13 @@ class SyncShadowrocketTests(unittest.TestCase):
             "Telegram = select,所有节点手动,DIRECT,policy-select-name=所有节点手动",
             "FINAL,Telegram",
         ))
-        self.assertIn("Telegram = select,PROXY,DIRECT,policy-select-name=PROXY", result)
+        self.assertIn("FINAL,PROXY", result)
         self.assertNotIn("新加坡", result)
+
+    def test_profile_with_only_a_node_group(self):
+        result = generate(profile("代理 = fallback,Node A,Node B", "FINAL,代理"))
+        self.assertNotIn("[Proxy Group]", result)
+        self.assertIn("FINAL,PROXY", result)
 
     def test_cycle_invalid_default_and_composite_rules_fail(self):
         fixtures = [
