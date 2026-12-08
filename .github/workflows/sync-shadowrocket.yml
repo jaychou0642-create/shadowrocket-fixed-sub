@@ -27,7 +27,7 @@ jobs:
         with:
           ref: main
 
-      - name: Test, generate and commit derived profile
+      - name: Test, generate and commit derived profiles
         shell: bash
         run: |
           set -euo pipefail
@@ -41,9 +41,9 @@ jobs:
             git reset --hard origin/main
             python3 -m unittest discover -s tests -p 'test_sync_shadowrocket.py'
             python3 scripts/sync_shadowrocket.py
-            git add configs/lazy_group_proxy_by_jaychou.conf
+            git add configs/lazy_by_jaychou.conf configs/lazy_group_proxy_by_jaychou.conf
             if git diff --cached --quiet; then
-              echo "Derived profile is already synchronized."
+              echo "Derived profiles are already synchronized."
               exit 0
             fi
             git commit -m "Sync homepage-following Shadowrocket profile"

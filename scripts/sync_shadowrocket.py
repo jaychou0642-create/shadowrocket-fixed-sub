@@ -8,7 +8,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "configs/lazy_group_by_jaychou.conf"
-TARGET = ROOT / "configs/lazy_group_proxy_by_jaychou.conf"
+TARGETS = (
+    ROOT / "configs/lazy_by_jaychou.conf",
+    ROOT / "configs/lazy_group_proxy_by_jaychou.conf",  # Existing subscription URL.
+)
 HEADER = (
     "# 小火箭·跟随首页版\n"
     "# 无策略组，沿用原默认分流。代理流量跟随首页选中的节点。\n\n"
@@ -107,22 +110,24 @@ def generate(source):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check", action="store_true", help="Fail if the derived profile is out of date")
+    parser.add_argument("--check", action="store_true", help="Fail if an output profile is out of date")
     args = parser.parse_args()
     try:
-        content = generate(SOURCE.read_text(encoding="utf-8"))
+        content = generate(SOURCE.read_text(encoding="utf-8")).encode("utf-8")
     except ValueError as error:
         parser.exit(1, f"Cannot generate profile: {error}\n")
-    current = TARGET.read_text(encoding="utf-8") if TARGET.exists() else None
-    if current == content:
-        print("Homepage-following profile is up to date.")
+    outdated = [target for target in TARGETS if not target.exists() or target.read_bytes() != content]
+    if not outdated:
+        print("Homepage-following profiles are up to date.")
         return
     if args.check:
-        parser.exit(1, "Homepage-following profile is out of date. Run scripts/sync_shadowrocket.py.\n")
-    temporary = TARGET.with_suffix(".conf.tmp")
-    temporary.write_text(content, encoding="utf-8")
-    temporary.replace(TARGET)
-    print(f"Updated {TARGET.relative_to(ROOT)}")
+        paths = ", ".join(str(target.relative_to(ROOT)) for target in outdated)
+        parser.exit(1, f"Out of date: {paths}. Run scripts/sync_shadowrocket.py.\n")
+    for target in outdated:
+        temporary = target.with_suffix(".conf.tmp")
+        temporary.write_bytes(content)
+        temporary.replace(target)
+        print(f"Updated {target.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

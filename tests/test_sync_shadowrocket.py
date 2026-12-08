@@ -1,3 +1,8 @@
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
 import unittest
 
 from scripts.sync_shadowrocket import generate
@@ -71,6 +76,36 @@ class SyncShadowrocketTests(unittest.TestCase):
         result = generate(profile("代理 = fallback,Node A,Node B", "FINAL,代理"))
         self.assertNotIn("[Proxy Group]", result)
         self.assertIn("FINAL,PROXY", result)
+
+    def test_new_and_existing_subscription_paths_are_synchronized(self):
+        source = profile("AI = select,PROXY,DIRECT", "FINAL,AI")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            script = root / "scripts/sync_shadowrocket.py"
+            script.parent.mkdir()
+            original = Path(__file__).resolve().parents[1] / "scripts/sync_shadowrocket.py"
+            shutil.copyfile(original, script)
+            configs = root / "configs"
+            configs.mkdir()
+            (configs / "lazy_group_by_jaychou.conf").write_text(source, encoding="utf-8")
+            current = configs / "lazy_by_jaychou.conf"
+            legacy = configs / "lazy_group_proxy_by_jaychou.conf"
+            legacy.write_bytes(generate(source).encode("utf-8"))
+            command = [sys.executable, str(script)]
+
+            missing = subprocess.run(command + ["--check"], capture_output=True, text=True)
+            self.assertEqual(missing.returncode, 1)
+            self.assertIn(current.name, missing.stderr)
+            subprocess.run(command, check=True, capture_output=True)
+            self.assertEqual(current.read_bytes(), legacy.read_bytes())
+
+            legacy.write_bytes(b"out of date\n")
+            stale = subprocess.run(command + ["--check"], capture_output=True, text=True)
+            self.assertEqual(stale.returncode, 1)
+            self.assertIn(legacy.name, stale.stderr)
+            subprocess.run(command, check=True, capture_output=True)
+            subprocess.run(command + ["--check"], check=True, capture_output=True)
+            self.assertEqual(current.read_bytes(), legacy.read_bytes())
 
     def test_cycle_invalid_default_and_composite_rules_fail(self):
         fixtures = [
