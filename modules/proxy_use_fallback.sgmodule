@@ -1,5 +1,0 @@
-#!name=代理使用未送中fallback
-#!desc=让代理分组使用未送中fallback
-
-[Proxy Group]
-代理 = select,未送中fallback,select=0
