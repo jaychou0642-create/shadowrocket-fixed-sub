@@ -62,7 +62,7 @@ proxy-groups:
 # 所有代理直接选择订阅节点，对应小火箭首页 PROXY。
 - name: '所有代理'
   type: select
-  default-selected: '[良心云] 🇭🇰香港专线04|BGP|流媒体'
+  default-selected: '[良心云] 🇯🇵日本高速01|BGP|CUCM'
   proxies:
   - '未送中'
   - '未送中fallback'
@@ -72,7 +72,6 @@ proxy-groups:
   use:
   - 吹雪云
   - 良心云
-  exclude-filter: '(?i)(官网|网址|导航|群组|频道|客服|订阅|套餐|流量|剩余|到期|过期|有效期|重置|更新|Traffic|Expire|Expiry|Remaining|Reset|Update|Official|Website|Channel|Group|❗)'
 - name: 'Green'
   type: select
   default-selected: '未送中'
@@ -83,32 +82,24 @@ proxy-groups:
   - '非香港'
   - '香港'
   - '直连-IPv6优先'
-  use:
-  - 良心云
-  - 吹雪云
-  filter: '^\[良心云\] 🇸🇬新加坡专线04\|BGP\|流媒体$`^\[吹雪云\] 🇯🇵日本•移联02$`^\[吹雪云\] 🇯🇵日本•移联01$`^\[吹雪云\] 🇸🇬新加坡•移联01$`^\[吹雪云\] 🇺🇸美国•移联01$'
 - name: '──── 节点分组 ────'
   type: select
   proxies:
   - REJECT
 - name: '未送中'
   type: select
-  # 当前 Nikki 仅有吹雪云、良心云；暂不引用魔戒的新加坡SG-HY2、韩国KR-HY2。
   use:
   - 吹雪云
   - 良心云
-  filter: '^\[吹雪云\] 🇯🇵日本•移联02$`^\[吹雪云\] 🇯🇵日本•移联01$`^\[吹雪云\] 🇸🇬新加坡•移联01$`^\[良心云\] 🇸🇬新加坡专线04\|BGP\|流媒体$`^\[吹雪云\] 🇺🇸美国•移联01$'
-  exclude-filter: '(?i)(官网|网址|导航|群组|频道|客服|订阅|套餐|流量|剩余|到期|过期|有效期|重置|更新|Traffic|Expire|Expiry|Remaining|Reset|Update|Official|Website|Channel|Group|❗)'
+  filter: '^\[良心云\] 🇯🇵日本高速01\|BGP\|CUCM$`^\[良心云\] 🇯🇵日本高速02\|BGP\|CUCM$`^\[良心云\] 🇯🇵日本高速03\|BGP\|CUCM$`^\[良心云\] 🇯🇵日本高速04\|BGP\|CUCM$`^\[良心云\] 🇯🇵日本高速05\|BGP\|CUCM$`^\[良心云\] 🇯🇵日本专线01\|BGP\|流媒体$`^\[吹雪云\] 🇯🇵日本•移联01$`^\[吹雪云\] 🇯🇵日本•移联02$`^\[吹雪云\] 🇰🇷韩国•移联01$`^\[吹雪云\] 🇨🇳台湾•移联01$`^\[吹雪云\] 🇸🇬新加坡•移联01$`^\[吹雪云\] 🇸🇬新加坡•移联02$'
   empty-fallback: REJECT
-  default-selected: '[吹雪云] 🇯🇵日本•移联02'
+  default-selected: '[良心云] 🇯🇵日本高速01|BGP|CUCM'
 - name: '未送中fallback'
   type: fallback
-  # 当前 Nikki 仅有吹雪云、良心云；暂不引用魔戒的新加坡SG-HY2、韩国KR-HY2。
   use:
   - 吹雪云
   - 良心云
-  filter: '^\[吹雪云\] 🇯🇵日本•移联02$`^\[吹雪云\] 🇯🇵日本•移联01$`^\[吹雪云\] 🇸🇬新加坡•移联01$`^\[良心云\] 🇸🇬新加坡专线04\|BGP\|流媒体$`^\[吹雪云\] 🇺🇸美国•移联01$'
-  exclude-filter: '(?i)(官网|网址|导航|群组|频道|客服|订阅|套餐|流量|剩余|到期|过期|有效期|重置|更新|Traffic|Expire|Expiry|Remaining|Reset|Update|Official|Website|Channel|Group|❗)'
+  filter: '^\[良心云\] 🇯🇵日本高速02\|BGP\|CUCM$`^\[良心云\] 🇯🇵日本高速05\|BGP\|CUCM$`^\[良心云\] 🇯🇵日本高速04\|BGP\|CUCM$`^\[良心云\] 🇯🇵日本高速01\|BGP\|CUCM$`^\[良心云\] 🇯🇵日本高速03\|BGP\|CUCM$`^\[吹雪云\] 🇯🇵日本•移联01$`^\[吹雪云\] 🇯🇵日本•移联02$`^\[吹雪云\] 🇰🇷韩国•移联01$`^\[吹雪云\] 🇨🇳台湾•移联01$`^\[吹雪云\] 🇸🇬新加坡•移联02$`^\[吹雪云\] 🇸🇬新加坡•移联01$'
   empty-fallback: REJECT
   url: https://www.gstatic.com/generate_204
   interval: 600
@@ -122,7 +113,7 @@ proxy-groups:
   - 吹雪云
   - 良心云
   empty-fallback: REJECT
-  exclude-filter: '(?i)(官网|网址|导航|群组|频道|客服|订阅|套餐|流量|剩余|到期|过期|有效期|重置|更新|Traffic|Expire|Expiry|Remaining|Reset|Update|Official|Website|Channel|Group|❗|🇭🇰|HK|Hong|香港|深港|沪港|京港|港)'
+  exclude-filter: '(?i)(🇭🇰|HK|Hong|港)'
 - name: '香港'
   type: select
   use:
@@ -130,7 +121,6 @@ proxy-groups:
   - 良心云
   empty-fallback: REJECT
   filter: '(?i)(🇭🇰|HK|Hong|香港|深港|沪港|京港|港)'
-  exclude-filter: '(?i)(官网|网址|导航|群组|频道|客服|订阅|套餐|流量|剩余|到期|过期|有效期|重置|更新|Traffic|Expire|Expiry|Remaining|Reset|Update|Official|Website|Channel|Group|❗)'
 - name: '──── 服务分流 ────'
   type: select
   proxies:
@@ -545,12 +535,6 @@ rule-providers:
     format: text
     interval: 86400
     url: https://raw.githubusercontent.com/jaychou0642-create/shadowrocket-fixed-sub/main/rules/AICustom.list
-  AppleProxy:
-    type: http
-    behavior: classical
-    format: text
-    interval: 86400
-    url: https://raw.githubusercontent.com/jaychou0642-create/shadowrocket-fixed-sub/main/rules/AppleProxy.list
   Other:
     type: http
     behavior: classical
@@ -592,8 +576,11 @@ rules:
 - DOMAIN,www.bing.com,微软服务
 - DOMAIN,c.apple.news,苹果代理
 - DOMAIN,vod-ap-aoc.tv.apple.com,苹果代理
-- RULE-SET,AppleProxy,苹果推送
+- DOMAIN-SUFFIX,push.apple.com,苹果推送
 - RULE-SET,Apple,苹果服务
+- DOMAIN,apple-relay.cloudflare.com,苹果服务
+- DOMAIN,apple-relay.fastly-edge.com,苹果服务
+- DOMAIN,cp4.cloudflare.com,苹果服务
 - RULE-SET,AI,AI
 - RULE-SET,AICustom,AI
 - RULE-SET,TikTok,TikTok
@@ -625,7 +612,6 @@ rules:
 - RULE-SET,Zhihu,直连-IPv6优先
 - RULE-SET,XiaoHongShu,小红书
 - RULE-SET,ByteDance,字节跳动
-- DOMAIN-SUFFIX,163.com,直连-IPv6优先
 - RULE-SET,Other,直连-IPv6优先
 - RULE-SET,China,直连-IPv6优先
 - GEOIP,CN,直连-IPv6优先
