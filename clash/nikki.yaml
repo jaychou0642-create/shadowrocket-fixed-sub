@@ -553,7 +553,139 @@ rule-providers:
     format: yaml
     interval: 86400
     url: https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/Threads/Threads_No_Resolve.yaml
+# UDP 443 follows default service policies. Reject unsupported UDP before fallthrough.
+sub-rules:
+  jay-udp443:
+    - DOMAIN,localhost,直连-IPv6优先
+    - DOMAIN-SUFFIX,local,直连-IPv6优先
+    - DOMAIN-SUFFIX,lan,直连-IPv6优先
+    - DOMAIN-SUFFIX,internal,直连-IPv6优先
+    - RULE-SET,Lan,直连-IPv6优先
+    - DOMAIN-SUFFIX,ccb.com,直连-IPv6优先
+    - DOMAIN-SUFFIX,abchina.com.cn,直连-IPv6优先
+    - DOMAIN-SUFFIX,psbc.com,直连-IPv6优先
+    - DOMAIN-SUFFIX,unionpay.com,直连-IPv6优先
+    - DOMAIN-SUFFIX,95516.com,直连-IPv6优先
+    - DOMAIN-SUFFIX,95533.com,直连-IPv6优先
+    - DOMAIN-SUFFIX,95599.cn,直连-IPv6优先
+    - DOMAIN-SUFFIX,dnsleaktest.com,REJECT
+    - DOMAIN-SUFFIX,ipleak.net,REJECT
+    - DOMAIN-SUFFIX,browserleaks.com,REJECT
+    - DOMAIN-SUFFIX,browserleaks.org,REJECT
+    - DOMAIN-SUFFIX,browserleaks.net,REJECT
+    - DOMAIN-SUFFIX,vpnunlimited.com,REJECT
+    - DOMAIN-SUFFIX,whrq.net,REJECT
+    - DOMAIN,www.bing.com,微软服务
+    - DOMAIN,c.apple.news,REJECT
+    - DOMAIN,vod-ap-aoc.tv.apple.com,REJECT
+    - DOMAIN-SUFFIX,push.apple.com,苹果推送
+    - RULE-SET,Apple,苹果服务
+    - DOMAIN,apple-relay.cloudflare.com,苹果服务
+    - DOMAIN,apple-relay.fastly-edge.com,苹果服务
+    - DOMAIN,cp4.cloudflare.com,苹果服务
+    - RULE-SET,AI,REJECT
+    - RULE-SET,AICustom,REJECT
+    - RULE-SET,TikTok,REJECT
+    - RULE-SET,YouTube,REJECT
+    - RULE-SET,Netflix,REJECT
+    - RULE-SET,Disney,REJECT
+    - DOMAIN-SUFFIX,litix.io,REJECT
+    - DOMAIN-SUFFIX,discomax.com,REJECT
+    - DOMAIN-SUFFIX,brightline.tv,REJECT
+    - RULE-SET,HBO,REJECT
+    - RULE-SET,Spotify,REJECT
+    - RULE-SET,Telegram,REJECT
+    - RULE-SET,PayPal,REJECT
+    - RULE-SET,Twitter,REJECT
+    - RULE-SET,Facebook,REJECT
+    - RULE-SET,Whatsapp,REJECT
+    - RULE-SET,Threads,REJECT
+    - RULE-SET,Amazon,REJECT
+    - RULE-SET,GitHub,REJECT
+    - RULE-SET,Sony,REJECT
+    - RULE-SET,Game,REJECT
+    - RULE-SET,Microsoft,微软服务
+    - RULE-SET,Google,REJECT
+    - RULE-SET,BiliBili,哔哩哔哩
+    - RULE-SET,NetEaseMusic,直连-IPv6优先
+    - RULE-SET,Baidu,直连-IPv6优先
+    - RULE-SET,WeChat,直连-IPv6优先
+    - RULE-SET,Sina,直连-IPv6优先
+    - RULE-SET,Zhihu,直连-IPv6优先
+    - RULE-SET,XiaoHongShu,小红书
+    - RULE-SET,ByteDance,字节跳动
+    - RULE-SET,Other,直连-IPv6优先
+    - RULE-SET,China,直连-IPv6优先
+    - GEOIP,CN,直连-IPv6优先
+    - MATCH,REJECT
+  jay-udp:
+    - DOMAIN,localhost,直连-IPv6优先
+    - DOMAIN-SUFFIX,local,直连-IPv6优先
+    - DOMAIN-SUFFIX,lan,直连-IPv6优先
+    - DOMAIN-SUFFIX,internal,直连-IPv6优先
+    - RULE-SET,Lan,直连-IPv6优先
+    - DOMAIN-SUFFIX,ccb.com,直连-IPv6优先
+    - DOMAIN-SUFFIX,abchina.com.cn,直连-IPv6优先
+    - DOMAIN-SUFFIX,psbc.com,直连-IPv6优先
+    - DOMAIN-SUFFIX,unionpay.com,直连-IPv6优先
+    - DOMAIN-SUFFIX,95516.com,直连-IPv6优先
+    - DOMAIN-SUFFIX,95533.com,直连-IPv6优先
+    - DOMAIN-SUFFIX,95599.cn,直连-IPv6优先
+    - DOMAIN-SUFFIX,dnsleaktest.com,DNS泄漏检测
+    - DOMAIN-SUFFIX,ipleak.net,DNS泄漏检测
+    - DOMAIN-SUFFIX,browserleaks.com,DNS泄漏检测
+    - DOMAIN-SUFFIX,browserleaks.org,DNS泄漏检测
+    - DOMAIN-SUFFIX,browserleaks.net,DNS泄漏检测
+    - DOMAIN-SUFFIX,vpnunlimited.com,DNS泄漏检测
+    - DOMAIN-SUFFIX,whrq.net,DNS泄漏检测
+    - DOMAIN,www.bing.com,微软服务
+    - DOMAIN,c.apple.news,苹果代理
+    - DOMAIN,vod-ap-aoc.tv.apple.com,苹果代理
+    - DOMAIN-SUFFIX,push.apple.com,苹果推送
+    - RULE-SET,Apple,苹果服务
+    - DOMAIN,apple-relay.cloudflare.com,苹果服务
+    - DOMAIN,apple-relay.fastly-edge.com,苹果服务
+    - DOMAIN,cp4.cloudflare.com,苹果服务
+    - RULE-SET,AI,AI
+    - RULE-SET,AICustom,AI
+    - RULE-SET,TikTok,TikTok
+    - RULE-SET,YouTube,YouTube
+    - RULE-SET,Netflix,流媒体
+    - RULE-SET,Disney,流媒体
+    - DOMAIN-SUFFIX,litix.io,流媒体
+    - DOMAIN-SUFFIX,discomax.com,流媒体
+    - DOMAIN-SUFFIX,brightline.tv,流媒体
+    - RULE-SET,HBO,流媒体
+    - RULE-SET,Spotify,流媒体
+    - RULE-SET,Telegram,Telegram
+    - RULE-SET,PayPal,PayPal
+    - RULE-SET,Twitter,Twitter
+    - RULE-SET,Facebook,Facebook
+    - RULE-SET,Whatsapp,Facebook
+    - RULE-SET,Threads,Facebook
+    - RULE-SET,Amazon,Amazon
+    - RULE-SET,GitHub,GitHub
+    - RULE-SET,Sony,游戏平台
+    - RULE-SET,Game,游戏平台
+    - RULE-SET,Microsoft,微软服务
+    - RULE-SET,Google,谷歌服务
+    - RULE-SET,BiliBili,哔哩哔哩
+    - RULE-SET,NetEaseMusic,直连-IPv6优先
+    - RULE-SET,Baidu,直连-IPv6优先
+    - RULE-SET,WeChat,直连-IPv6优先
+    - RULE-SET,Sina,直连-IPv6优先
+    - RULE-SET,Zhihu,直连-IPv6优先
+    - RULE-SET,XiaoHongShu,小红书
+    - RULE-SET,ByteDance,字节跳动
+    - RULE-SET,Other,直连-IPv6优先
+    - RULE-SET,China,直连-IPv6优先
+    - GEOIP,CN,直连-IPv6优先
+    - MATCH,FINAL
 rules:
+- SUB-RULE,(AND,((NETWORK,UDP),(DST-PORT,443))),jay-udp443
+- AND,((NETWORK,UDP),(DST-PORT,443)),REJECT
+- SUB-RULE,(NETWORK,UDP),jay-udp
+- NETWORK,UDP,REJECT
 - DOMAIN,localhost,直连-IPv6优先
 - DOMAIN-SUFFIX,local,直连-IPv6优先
 - DOMAIN-SUFFIX,lan,直连-IPv6优先
