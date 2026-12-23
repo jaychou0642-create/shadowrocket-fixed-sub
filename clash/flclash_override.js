@@ -1,17 +1,107 @@
-// FlClash override script converted from mihomo_override_liangxinyun_fakeip.yaml
-// Keeps subscription nodes/proxy-providers intact and replaces only the custom
-// Mihomo settings, DNS, proxy groups, rule providers and rules.
+// Verge Rev / FlClash · shadowrocket-fixed-sub/configs/lazy_group_by_jaychou.conf
+// Git blob 93b74e2d82898e988e74e31e7b732fe809c343d8. Only inline subscription nodes are used.
+function main(config) {
+  if (!Array.isArray(config.proxies) || !config.proxies.length) return config;
 
-const main = (config) => {
-  config.mode = "rule";
+  const preferred = [
+    "🇯🇵日本高速01|BGP|CUCM",
+    "🇯🇵日本高速02|BGP|CUCM",
+    "🇯🇵日本高速03|BGP|CUCM",
+    "🇯🇵日本高速04|BGP|CUCM",
+    "🇯🇵日本高速05|BGP|CUCM",
+    "🇯🇵日本专线01|BGP|流媒体",
+    "🇯🇵日本•移联01",
+    "🇯🇵日本•移联02",
+    "🇰🇷韩国•移联01",
+    "🇨🇳台湾•移联01",
+    "🇸🇬新加坡•移联01",
+    "🇸🇬新加坡•移联02"
+  ];
+  const failover = [
+    "🇯🇵日本高速02|BGP|CUCM",
+    "🇯🇵日本高速05|BGP|CUCM",
+    "🇯🇵日本高速04|BGP|CUCM",
+    "🇯🇵日本高速01|BGP|CUCM",
+    "🇯🇵日本高速03|BGP|CUCM",
+    "🇯🇵日本•移联01",
+    "🇯🇵日本•移联02",
+    "🇰🇷韩国•移联01",
+    "🇨🇳台湾•移联01",
+    "🇸🇬新加坡•移联02",
+    "🇸🇬新加坡•移联01"
+  ];
+  const services = [
+    ["AI","Green"],
+    ["谷歌服务","Green"],
+    ["Twitter","Green"],
+    ["TikTok","Green"],
+    ["Facebook","Green"],
+    ["Amazon","Green"],
+    ["PayPal","Green"],
+    ["YouTube","所有代理"],
+    ["Telegram","所有代理"],
+    ["流媒体","所有代理"],
+    ["游戏平台","所有代理"],
+    ["DNS泄漏检测","所有代理"],
+    ["苹果代理","所有代理"],
+    ["GitHub","所有代理"],
+    ["FINAL","所有代理"],
+    ["──── 直连服务 ────",null],
+    ["微软服务","DIRECT"],
+    ["苹果服务","DIRECT"],
+    ["苹果推送","DIRECT"],
+    ["哔哩哔哩","DIRECT"],
+    ["字节跳动","DIRECT"],
+    ["小红书","DIRECT"]
+  ];
+  const info = /官网|网址|导航|群组|频道|客服|订阅|套餐|流量|剩余|到期|过期|重置|更新|Traffic|Expire|Remaining|Reset|Update|Official|Website|Channel|Group|❗/i;
+  const hk = /🇭🇰|HK|Hong|港/i;
+  // Keep the synthetic direct outbound out of subscription node selectors.
+  const direct = "直连-IPv6优先";
+  const upstream = config.proxies.filter(p => !(p.name === direct && p.type === "direct"));
+  if (upstream.some(p => p.name === direct)) throw new Error("Reserved outbound name: " + direct);
+  // Prefer IPv6 when dialing the server hostname. Keep literal IPs unchanged.
+  config.proxies = upstream.concat([{name: direct, type: "direct"}])
+    .map(node => Object.assign({}, node, {"ip-version": "ipv6-prefer"}));
+  const nodes = upstream.map(p => p.name).filter(n => n && !info.test(n));
+  const available = list => list.filter(n => nodes.includes(n));
+  const groups = [];
+  function select(name, proxies) {
+    const choices = proxies.map(p => p === "DIRECT" ? direct : p);
+    groups.push({name, type: "select", proxies: choices.length ? choices : ["REJECT"]});
+  }
+  function divider(name) {
+    groups.push({name, type: "select", proxies: ["DIRECT"], hidden: true});
+  }
+  const choices = ["未送中", "未送中fallback", "非香港", "香港", "DIRECT"];
+  // Flatten Shadowrocket's PROXY into the first selector, without a proxy loop.
+  select("所有代理", nodes.length ? nodes.concat(choices) : ["REJECT"].concat(choices));
+  select("Green", ["未送中", "所有代理"].concat(choices.slice(1)));
+  divider("──── 节点分组 ────");
+  select("未送中", available(preferred));
+  const pool = available(failover);
+  if (pool.length) {
+    groups.push({name: "未送中fallback", type: "fallback", proxies: pool,
+      url: "https://www.gstatic.com/generate_204", interval: 600, timeout: 5000});
+  } else {
+    select("未送中fallback", []);
+  }
+  select("非香港", nodes.filter(n => !hk.test(n)));
+  select("香港", nodes.filter(n => hk.test(n)));
+  divider("──── 服务分流 ────");
+  const targets = ["所有代理", "Green"].concat(choices);
+  for (const [name, first] of services) {
+    if (first) select(name, [first].concat(targets.filter(n => n !== first)));
+    else divider(name);
+  }
+
+  // Keep Nikki's Fake-IP exclusions, but clients may have no local SmartDNS.
+  const doh = ["https://dns.alidns.com/dns-query", "https://doh.pub/dns-query"];
   config.ipv6 = true;
-  config["unified-delay"] = true;
-  config["tcp-concurrent"] = true;
-
   config.dns = {
-    enable: true,
-    ipv6: true,
-    "cache-algorithm": "arc",
+    "enable": true,
+    "ipv6": true,
+    "cache-algorithm": "lru",
     "prefer-h3": false,
     "use-hosts": true,
     "use-system-hosts": true,
@@ -29,164 +119,30 @@ const main = (config) => {
       "sequoia.apple.com",
       "seed-sequoia.siri.apple.com",
       "*.ls.apple.com",
-      "*.apple.com",
-      "*.icloud.com",
-      "*.icloud.com.cn",
-      "*.icloud-content.com",
-      "*.apple-cloudkit.com",
-      "*.apzones.com",
+      "+.apple.com",
+      "register.appattest.apple.com",
+      "+.icloud.com",
+      "+.icloud.com.cn",
+      "+.icloud-content.com",
+      "+.apple-cloudkit.com",
+      "+.apzones.com"
     ],
-    "default-nameserver": ["223.5.5.5", "119.29.29.29"],
-    nameserver: [
-      "https://doh.pub/dns-query",
-      "https://dns.alidns.com/dns-query",
+    "default-nameserver": [
+      "https://223.5.5.5/dns-query",
+      "https://223.6.6.6/dns-query"
     ],
-    "proxy-server-nameserver": [
-      "https://doh.pub/dns-query",
-      "https://dns.alidns.com/dns-query",
-    ],
-    "direct-nameserver": ["system"],
-    "direct-nameserver-follow-policy": false,
-    "nameserver-policy": {
-      "+.apple.com": "system",
-      "+.icloud.com": "system",
-      "+.icloud.com.cn": "system",
-      "+.icloud-content.com": "system",
-      "+.apple-cloudkit.com": "system",
-      "+.apzones.com": "system",
-    },
+    "nameserver": doh.slice(),
+    "proxy-server-nameserver": doh.slice(),
+    "direct-nameserver": doh.slice(),
+    "direct-nameserver-follow-policy": true
   };
 
-  config.profile = {
-    "store-selected": true,
-    "store-fake-ip": true,
-  };
-
-  const excludeInfo = "(?i)(剩余流量|套餐到期|官网|网址|导航|群组|频道|客服|订阅|套餐|流量|剩余|到期|过期|重置|更新|Traffic|Expire|Remaining|Reset|Update|Official|Website|Channel|Group|❗)";
-  const excludeHongKong = "(?i)(🇭🇰|HK|Hong|hong|香港|深港|沪港|京港|港|官网|网址|导航|群组|频道|客服|订阅|套餐|流量|剩余|到期|过期|重置|更新|Traffic|Expire|Remaining|Reset|Update|Official|Website|Channel|Group|❗)";
-
-  config["proxy-groups"] = [
-    {
-      name: "代理",
-      type: "select",
-      proxies: ["所有节点手动", "未送中fallback", "AI手动"],
-      "include-all-proxies": true,
-      "exclude-filter": excludeInfo,
-    },
-    {
-      name: "所有节点手动",
-      type: "select",
-      proxies: ["未送中fallback"],
-      "include-all-proxies": true,
-      "exclude-filter": excludeInfo,
-    },
-    {
-      name: "未送中fallback",
-      type: "fallback",
-      "include-all-proxies": true,
-      filter: "(新加坡专线04\\|BGP\\|流媒体|日本专线01\\|BGP\\|流媒体|日本专线02\\|BGP\\|流媒体|韩国专线01\\|BGP\\|流媒体|台湾专线01\\|BGP\\|流媒体|韩国高速01\\|BGP\\|流媒体|台湾高速01\\|BGP\\|流媒体|日本高速01\\|CTCU\\|0\\.5x|新加坡专线03\\|BGP\\|流媒体)",
-      url: "https://www.gstatic.com/generate_204",
-      interval: 600,
-      lazy: true,
-      timeout: 5000,
-      "max-failed-times": 2,
-      "expected-status": 204,
-    },
-    {
-      name: "AI手动",
-      type: "select",
-      "default-selected": "新加坡SG-HY2",
-      proxies: ["未送中fallback"],
-      "include-all-proxies": true,
-      "exclude-filter": excludeHongKong,
-    },
-    { name: "AI", type: "select", proxies: ["代理", "所有节点手动", "未送中fallback", "AI手动"] },
-    { name: "TikTok", type: "select", proxies: ["代理", "所有节点手动", "未送中fallback", "AI手动"] },
-    { name: "YouTube", type: "select", proxies: ["代理", "所有节点手动", "未送中fallback", "AI手动"] },
-    { name: "Netflix", type: "select", proxies: ["代理", "所有节点手动", "未送中fallback", "AI手动"] },
-    { name: "Disney+", type: "select", proxies: ["代理", "所有节点手动", "未送中fallback", "AI手动"] },
-    { name: "Max", type: "select", proxies: ["代理", "所有节点手动", "未送中fallback", "AI手动"] },
-    { name: "Spotify", type: "select", proxies: ["代理", "所有节点手动", "未送中fallback", "DIRECT", "AI手动"] },
-    { name: "Telegram", type: "select", proxies: ["代理", "所有节点手动", "未送中fallback", "AI手动"] },
-    { name: "Twitter", type: "select", proxies: ["代理", "所有节点手动", "未送中fallback", "AI手动"] },
-    { name: "Facebook", type: "select", proxies: ["代理", "所有节点手动", "未送中fallback", "AI手动"] },
-    { name: "PayPal", type: "select", proxies: ["代理", "所有节点手动", "未送中fallback", "DIRECT", "AI手动"] },
-    { name: "Amazon", type: "select", proxies: ["代理", "所有节点手动", "未送中fallback", "DIRECT", "AI手动"] },
-    { name: "谷歌服务", type: "select", proxies: ["代理", "所有节点手动", "未送中fallback", "AI手动"] },
-    {
-      name: "微软服务",
-      type: "select",
-      "default-selected": "DIRECT",
-      proxies: ["代理", "所有节点手动", "未送中fallback", "DIRECT", "AI手动"],
-    },
-    { name: "游戏平台", type: "select", proxies: ["代理", "所有节点手动", "未送中fallback", "DIRECT", "AI手动"] },
-    { name: "苹果服务", type: "select", proxies: ["DIRECT", "代理", "所有节点手动", "未送中fallback", "AI手动"] },
-    { name: "苹果推送", type: "select", proxies: ["DIRECT", "代理", "所有节点手动", "未送中fallback", "AI手动"] },
-    { name: "哔哩哔哩", type: "select", proxies: ["DIRECT", "代理", "未送中fallback"] },
-  ];
-
-  const rp = (url) => ({
-    type: "http",
-    behavior: "classical",
-    format: "text",
-    interval: 86400,
-    url,
-  });
-
-  config["rule-providers"] = {
-    Lan: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Lan/Lan.list"),
-    TikTok: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/TikTok/TikTok.list"),
-    YouTube: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/YouTube/YouTube.list"),
-    Netflix: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Netflix/Netflix.list"),
-    Disney: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Disney/Disney.list"),
-    HBO: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/HBO/HBO.list"),
-    Spotify: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Spotify/Spotify.list"),
-    Telegram: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Telegram/Telegram.list"),
-    PayPal: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/PayPal/PayPal.list"),
-    Twitter: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Twitter/Twitter.list"),
-    Facebook: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Facebook/Facebook.list"),
-    Amazon: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Amazon/Amazon.list"),
-    GitHub: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/GitHub/GitHub.list"),
-    Microsoft: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Microsoft/Microsoft.list"),
-    Google: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Google/Google.list"),
-    Apple: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Apple/Apple.list"),
-    AppleID: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/AppleID/AppleID.list"),
-    iCloud: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/iCloud/iCloud.list"),
-    AppStore: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/AppStore/AppStore.list"),
-    TestFlight: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/TestFlight/TestFlight.list"),
-    Sony: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Sony/Sony.list"),
-    Nintendo: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Nintendo/Nintendo.list"),
-    Epic: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Epic/Epic.list"),
-    SteamCN: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/SteamCN/SteamCN.list"),
-    Steam: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Steam/Steam.list"),
-    Game: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Game/Game.list"),
-    BiliBili: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/BiliBili/BiliBili.list"),
-    NetEaseMusic: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/NetEaseMusic/NetEaseMusic.list"),
-    Baidu: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Baidu/Baidu.list"),
-    DouBan: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/DouBan/DouBan.list"),
-    WeChat: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/WeChat/WeChat.list"),
-    Sina: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Sina/Sina.list"),
-    Zhihu: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Zhihu/Zhihu.list"),
-    XiaoHongShu: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/XiaoHongShu/XiaoHongShu.list"),
-    DouYin: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/DouYin/DouYin.list"),
-    Global: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/Global/Global.list"),
-    China: rp("https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/China/China.list"),
-    AI: rp("https://raw.githubusercontent.com/iab0x00/ProxyRules/main/Rule/AI.txt"),
-    AppleProxy: rp("https://raw.githubusercontent.com/jaychou0642-create/shadowrocket-fixed-sub/main/rules/AppleProxy.list"),
-    AppleCustom: rp("https://raw.githubusercontent.com/jaychou0642-create/shadowrocket-fixed-sub/main/rules/AppleCustom.list"),
-    Other: rp("https://raw.githubusercontent.com/jaychou0642-create/shadowrocket-fixed-sub/main/rules/Other.list"),
-  };
-
-  config.rules = [
+  // Nikki uses classical Apple and China lists without separate domain sets.
+  const rules = [
     "DOMAIN,localhost,DIRECT",
     "DOMAIN-SUFFIX,local,DIRECT",
     "DOMAIN-SUFFIX,lan,DIRECT",
     "DOMAIN-SUFFIX,internal,DIRECT",
-    "DOMAIN,captive.apple.com,DIRECT",
-    "DOMAIN,e.crashlytics.com,DIRECT",
-    "DOMAIN,sequoia.apple.com,DIRECT",
-    "DOMAIN,seed-sequoia.siri.apple.com,DIRECT",
-    "DOMAIN-SUFFIX,ls.apple.com,DIRECT",
     "RULE-SET,Lan,DIRECT",
     "DOMAIN-SUFFIX,ccb.com,DIRECT",
     "DOMAIN-SUFFIX,abchina.com.cn,DIRECT",
@@ -195,62 +151,114 @@ const main = (config) => {
     "DOMAIN-SUFFIX,95516.com,DIRECT",
     "DOMAIN-SUFFIX,95533.com,DIRECT",
     "DOMAIN-SUFFIX,95599.cn,DIRECT",
+    "DOMAIN-SUFFIX,dnsleaktest.com,DNS泄漏检测",
+    "DOMAIN-SUFFIX,ipleak.net,DNS泄漏检测",
+    "DOMAIN-SUFFIX,browserleaks.com,DNS泄漏检测",
+    "DOMAIN-SUFFIX,browserleaks.org,DNS泄漏检测",
+    "DOMAIN-SUFFIX,browserleaks.net,DNS泄漏检测",
+    "DOMAIN-SUFFIX,vpnunlimited.com,DNS泄漏检测",
+    "DOMAIN-SUFFIX,whrq.net,DNS泄漏检测",
+    "DOMAIN,www.bing.com,微软服务",
+    "DOMAIN,c.apple.news,苹果代理",
+    "DOMAIN,vod-ap-aoc.tv.apple.com,苹果代理",
+    "DOMAIN-SUFFIX,push.apple.com,苹果推送",
+    "RULE-SET,Apple,苹果服务",
+    "DOMAIN,apple-relay.cloudflare.com,苹果服务",
+    "DOMAIN,apple-relay.fastly-edge.com,苹果服务",
+    "DOMAIN,cp4.cloudflare.com,苹果服务",
     "RULE-SET,AI,AI",
+    "RULE-SET,AICustom,AI",
     "RULE-SET,TikTok,TikTok",
     "RULE-SET,YouTube,YouTube",
-    "RULE-SET,Netflix,Netflix",
-    "RULE-SET,Disney,Disney+",
-    "DOMAIN-SUFFIX,litix.io,Max",
-    "DOMAIN-SUFFIX,discomax.com,Max",
-    "DOMAIN-SUFFIX,brightline.tv,Max",
-    "RULE-SET,HBO,Max",
-    "RULE-SET,Spotify,Spotify",
+    "RULE-SET,Netflix,流媒体",
+    "RULE-SET,Disney,流媒体",
+    "DOMAIN-SUFFIX,litix.io,流媒体",
+    "DOMAIN-SUFFIX,discomax.com,流媒体",
+    "DOMAIN-SUFFIX,brightline.tv,流媒体",
+    "RULE-SET,HBO,流媒体",
+    "RULE-SET,Spotify,流媒体",
     "RULE-SET,Telegram,Telegram",
     "RULE-SET,PayPal,PayPal",
     "RULE-SET,Twitter,Twitter",
     "RULE-SET,Facebook,Facebook",
+    "RULE-SET,Whatsapp,Facebook",
+    "RULE-SET,Threads,Facebook",
     "RULE-SET,Amazon,Amazon",
-    "RULE-SET,GitHub,代理",
+    "RULE-SET,GitHub,GitHub",
+    "RULE-SET,Sony,游戏平台",
+    "RULE-SET,Game,游戏平台",
     "RULE-SET,Microsoft,微软服务",
     "RULE-SET,Google,谷歌服务",
-    "DOMAIN,c.apple.news,代理",
-    "DOMAIN,vod-ap-aoc.tv.apple.com,代理",
-    "RULE-SET,AppleProxy,苹果推送",
-    "RULE-SET,Apple,苹果服务",
-    "RULE-SET,AppleID,苹果服务",
-    "RULE-SET,iCloud,苹果服务",
-    "RULE-SET,AppStore,苹果服务",
-    "RULE-SET,TestFlight,苹果服务",
-    "RULE-SET,AppleCustom,苹果服务",
-    "RULE-SET,Sony,游戏平台",
-    "RULE-SET,Nintendo,游戏平台",
-    "RULE-SET,Epic,游戏平台",
-    "RULE-SET,SteamCN,游戏平台",
-    "RULE-SET,Steam,游戏平台",
-    "RULE-SET,Game,游戏平台",
     "RULE-SET,BiliBili,哔哩哔哩",
     "RULE-SET,NetEaseMusic,DIRECT",
     "RULE-SET,Baidu,DIRECT",
-    "RULE-SET,DouBan,DIRECT",
     "RULE-SET,WeChat,DIRECT",
     "RULE-SET,Sina,DIRECT",
     "RULE-SET,Zhihu,DIRECT",
-    "RULE-SET,XiaoHongShu,DIRECT",
-    "RULE-SET,DouYin,DIRECT",
-    "DOMAIN-SUFFIX,163.com,DIRECT",
+    "RULE-SET,XiaoHongShu,小红书",
+    "RULE-SET,ByteDance,字节跳动",
     "RULE-SET,Other,DIRECT",
-    "DOMAIN-SUFFIX,dnsleaktest.com,代理",
-    "DOMAIN-SUFFIX,ipleak.net,代理",
-    "DOMAIN-SUFFIX,browserleaks.com,代理",
-    "DOMAIN-SUFFIX,browserleaks.org,代理",
-    "DOMAIN-SUFFIX,browserleaks.net,代理",
-    "DOMAIN-SUFFIX,vpnunlimited.com,代理",
-    "DOMAIN-SUFFIX,whrq.net,代理",
-    "RULE-SET,Global,代理",
     "RULE-SET,China,DIRECT",
     "GEOIP,CN,DIRECT",
-    "MATCH,代理",
+    "MATCH,FINAL"
   ];
+  const textSources = {
+    "AI": "https://raw.githubusercontent.com/iab0x00/ProxyRules/main/Rule/AI.txt",
+    "AICustom": "https://raw.githubusercontent.com/jaychou0642-create/shadowrocket-fixed-sub/main/rules/AICustom.list",
+    "Other": "https://raw.githubusercontent.com/jaychou0642-create/shadowrocket-fixed-sub/main/rules/Other.list"
+  };
+  const providers = {};
+  for (const rule of rules) {
+    if (!rule.startsWith("RULE-SET,")) continue;
+    const key = rule.split(",")[1];
+    const suffix = ["Apple", "China", "Netflix"].includes(key)
+      ? "_Classical_No_Resolve" : "_No_Resolve";
+    providers[key] = {
+      type: "http", interval: 86400, behavior: "classical",
+      format: textSources[key] ? "text" : "yaml",
+      url: textSources[key] || "https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Clash/" +
+        key + "/" + key + suffix + ".yaml",
+      path: "./jay-rules/" + key
+    };
+  }
+  config["proxy-groups"] = groups;
+  config["rule-providers"] = providers;
+  // Match IP literals without resolving unrelated domains or changing the TUN device.
+  const excluded = [
+    "10.0.0.0/8", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12",
+    "192.0.0.0/24", "192.0.2.0/24", "192.88.99.0/24", "192.168.0.0/16",
+    "198.51.100.0/24", "203.0.113.0/24", "224.0.0.0/4", "255.255.255.255/32",
+    "239.255.255.250/32", "::1/128", "fc00::/7", "fe80::/10", "ff00::/8"
+  ];
+  const tun = config.tun || {};
+  const existing = tun["route-exclude-address"] || [];
+  config.tun = Object.assign({}, tun, {
+    "route-exclude-address": Array.from(new Set(existing.concat(excluded)))
+  });
+  const bypass = excluded.map(cidr => (cidr.includes(":") ? "IP-CIDR6," : "IP-CIDR,") + cidr + "," + direct + ",no-resolve");
+  bypass.push("DOMAIN,captive.apple.com," + direct);
+  const routes = rules.map(rule => rule.replace(/,DIRECT$/, "," + direct));
 
+  // Mihomo matches before group selection. Mirror first-match order for UDP/443.
+  const directServices = services.filter(pair => pair[1] === "DIRECT").map(pair => pair[0]);
+  const udp443 = routes.map(rule => {
+    const pos = rule.lastIndexOf(",") + 1;
+    const target = rule.slice(pos);
+    return target === direct || directServices.includes(target) ? rule : rule.slice(0, pos) + "REJECT";
+  });
+  // A sub-rule selects one destination. If Mihomo skips that destination
+  // for lack of UDP support, reject before any other policy can take over.
+  config["sub-rules"] = Object.assign({}, config["sub-rules"], {
+    "jay-udp443": udp443,
+    "jay-udp": routes.slice()
+  });
+  const quic = "((NETWORK,UDP),(DST-PORT,443))";
+  config.rules = bypass.concat([
+    "SUB-RULE,(AND," + quic + "),jay-udp443",
+    "AND," + quic + ",REJECT",
+    "SUB-RULE,(NETWORK,UDP),jay-udp",
+    "NETWORK,UDP,REJECT"
+  ], routes);
+  config.profile = Object.assign({}, config.profile, {"store-selected": true});
   return config;
-};
+}
