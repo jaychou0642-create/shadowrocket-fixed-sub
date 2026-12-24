@@ -66,9 +66,11 @@ function main(config) {
   const nodes = upstream.map(p => p.name).filter(n => n && !info.test(n));
   const available = list => list.filter(n => nodes.includes(n));
   const groups = [];
-  function select(name, proxies) {
+  function select(name, proxies, defaultSelected) {
     const choices = proxies.map(p => p === "DIRECT" ? direct : p);
-    groups.push({name, type: "select", proxies: choices.length ? choices : ["REJECT"]});
+    const group = {name, type: "select", proxies: choices.length ? choices : ["REJECT"]};
+    if (defaultSelected) group["default-selected"] = defaultSelected === "DIRECT" ? direct : defaultSelected;
+    groups.push(group);
   }
   function divider(name) {
     groups.push({name, type: "select", proxies: ["DIRECT"], hidden: true});
@@ -90,8 +92,8 @@ function main(config) {
   select("香港", nodes.filter(n => hk.test(n)));
   divider("──── 服务分流 ────");
   const targets = ["所有代理", "Green"].concat(choices);
-  for (const [name, first] of services) {
-    if (first) select(name, [first].concat(targets.filter(n => n !== first)));
+  for (const [name, defaultSelected] of services) {
+    if (defaultSelected) select(name, targets, defaultSelected);
     else divider(name);
   }
 
