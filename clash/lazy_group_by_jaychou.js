@@ -1,5 +1,5 @@
 // Verge Rev / FlClash · shadowrocket-fixed-sub/configs/lazy_group_by_jaychou.conf
-// Git blob 93b74e2d82898e988e74e31e7b732fe809c343d8. Only inline subscription nodes are used.
+// Git blob 0e3a3103ab27fc5f4e1216c498f0a0b8b4ab90ad. Only inline subscription nodes are used.
 function main(config) {
   if (!Array.isArray(config.proxies) || !config.proxies.length) return config;
 
@@ -76,7 +76,7 @@ function main(config) {
   const choices = ["未送中", "未送中fallback", "非香港", "香港", "DIRECT"];
   // Flatten Shadowrocket's PROXY into the first selector, without a proxy loop.
   select("所有代理", nodes.length ? nodes.concat(choices) : ["REJECT"].concat(choices));
-  select("Green", ["未送中", "所有代理"].concat(choices.slice(1)));
+  select("Green", ["所有代理"].concat(choices));
   divider("──── 节点分组 ────");
   select("未送中", available(preferred));
   const pool = available(failover);
