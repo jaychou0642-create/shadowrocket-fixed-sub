@@ -1,5 +1,5 @@
 // Verge Rev / FlClash · shadowrocket-fixed-sub/configs/lazy_group_by_jaychou.conf
-// Git blob 0e3a3103ab27fc5f4e1216c498f0a0b8b4ab90ad. Only inline subscription nodes are used.
+// Git blob 163a471a35af56aad42eefa44dd8466dabd766ae. Only inline subscription nodes are used.
 function main(config) {
   if (!Array.isArray(config.proxies) || !config.proxies.length) return config;
 
@@ -162,7 +162,6 @@ function main(config) {
     "DOMAIN-SUFFIX,whrq.net,DNS泄漏检测",
     "DOMAIN,www.bing.com,微软服务",
     "DOMAIN,c.apple.news,苹果代理",
-    "DOMAIN,vod-ap-aoc.tv.apple.com,苹果代理",
     "DOMAIN-SUFFIX,push.apple.com,苹果推送",
     "RULE-SET,Apple,苹果服务",
     "DOMAIN,apple-relay.cloudflare.com,苹果服务",

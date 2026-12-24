@@ -577,7 +577,6 @@ sub-rules:
     - DOMAIN-SUFFIX,whrq.net,REJECT
     - DOMAIN,www.bing.com,微软服务
     - DOMAIN,c.apple.news,REJECT
-    - DOMAIN,vod-ap-aoc.tv.apple.com,REJECT
     - DOMAIN-SUFFIX,push.apple.com,苹果推送
     - RULE-SET,Apple,苹果服务
     - DOMAIN,apple-relay.cloudflare.com,苹果服务
@@ -640,7 +639,6 @@ sub-rules:
     - DOMAIN-SUFFIX,whrq.net,DNS泄漏检测
     - DOMAIN,www.bing.com,微软服务
     - DOMAIN,c.apple.news,苹果代理
-    - DOMAIN,vod-ap-aoc.tv.apple.com,苹果代理
     - DOMAIN-SUFFIX,push.apple.com,苹果推送
     - RULE-SET,Apple,苹果服务
     - DOMAIN,apple-relay.cloudflare.com,苹果服务
@@ -707,7 +705,6 @@ rules:
 - DOMAIN-SUFFIX,whrq.net,DNS泄漏检测
 - DOMAIN,www.bing.com,微软服务
 - DOMAIN,c.apple.news,苹果代理
-- DOMAIN,vod-ap-aoc.tv.apple.com,苹果代理
 - DOMAIN-SUFFIX,push.apple.com,苹果推送
 - RULE-SET,Apple,苹果服务
 - DOMAIN,apple-relay.cloudflare.com,苹果服务
